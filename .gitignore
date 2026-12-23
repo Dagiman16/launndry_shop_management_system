@@ -1,0 +1,31 @@
+# ---- Uploaded user files (profile photos, etc.) ----
+uploads/profiles/*.jpg
+uploads/profiles/*.jpeg
+uploads/profiles/*.png
+uploads/profiles/*.webp
+uploads/profiles/*.gif
+
+# Keep the folder itself
+!uploads/profiles/.gitkeep
+
+# ---- PHP dependency managers ----
+vendor/
+composer.lock
+
+# ---- OS junk ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Editor/IDE ----
+.vscode/
+.idea/
+*.code-workspace
+
+# ---- Local environment overrides ----
+.env
+.env.local
+
+# ---- Log files ----
+*.log
+error_log

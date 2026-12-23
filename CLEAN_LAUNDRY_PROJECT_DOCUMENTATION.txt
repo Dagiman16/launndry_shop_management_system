@@ -1,0 +1,1377 @@
+================================================================================
+        CLEAN LAUNDRY MANAGEMENT SYSTEM
+        Complete Project Documentation
+================================================================================
+  Business : CLEAN LAUNDRY
+  Tagline  : Clean Clothes, Happy Customers!
+  Location : Bole Road, Addis Ababa, Ethiopia
+  Currency : ETB (Ethiopian Birr)
+  Timezone : Africa/Addis_Ababa
+  Version  : 2026 (Final Production Build)
+================================================================================
+
+
+================================================================================
+  TABLE OF CONTENTS
+================================================================================
+  1.  Project Overview
+  2.  Technology Stack
+  3.  Project Folder Structure
+  4.  System Configuration
+  5.  Database Design (Schema)
+  6.  Entity Relationship Diagram (ERD)
+  7.  User Roles and Permissions
+  8.  Complete Business Logic
+  9.  Order Lifecycle (Full Workflow)
+  10. Pricing Engine
+  11. Payment System
+  12. All PHP Files (Pages) — What Each Does
+  13. Authentication and Session Management
+  14. Language and Internationalization (i18n)
+  15. Admin Features
+  16. Staff Features
+  17. API Endpoints / Form Actions
+  18. Security Implementation
+  19. Demo Accounts
+  20. Setup and Installation Instructions
+  21. Database Migration Guide
+  22. Key Business Rules Summary
+================================================================================
+
+
+================================================================================
+  1. PROJECT OVERVIEW
+================================================================================
+
+Clean Laundry is a full-stack web-based Laundry Shop Management System built
+for a physical laundry business in Addis Ababa, Ethiopia.
+
+WHAT IT DOES:
+  - Manages customer drop-off laundry orders from intake to pickup.
+  - Tracks every order through washing, drying, folding, and ready stages.
+  - Records all payments (Cash, Telebirr, CBE Birr).
+  - Generates printable claim slips for customers.
+  - Provides Admin and Staff dashboards with real-time statistics.
+  - Supports English and Amharic (አማርኛ) bilingual interface.
+  - Manages staff user accounts and their permissions.
+  - Produces financial sales reports with CSV export.
+  - Handles profile management with photo upload for every user.
+
+WHO USES IT:
+  - Admin : Full system control — sees everything, manages everything.
+  - Staff : Daily operations — receives orders, processes laundry,
+            records payments, releases orders to customers.
+
+WHAT IT IS NOT:
+  - Not an e-commerce or online ordering system.
+  - Not a customer-facing app.
+  - Not an inventory management system.
+  - Customers interact physically at the shop; staff create orders on
+    their behalf.
+
+
+================================================================================
+  2. TECHNOLOGY STACK
+================================================================================
+
+  Backend Language  : PHP 8.0+
+  Database          : MySQL 5.7+ / MySQL 8.0+ / MariaDB 10.4+
+  Web Server        : Apache (XAMPP on Windows)
+  Frontend          : Plain HTML5, CSS3, Vanilla JavaScript
+  Chart Library     : Chart.js 4.4.0 (CDN)
+  Icon Set          : Custom inline SVG (Lucide-style)
+  Fonts             : Inter (English) + Noto Sans Ethiopic (Amharic)
+                      — both via Google Fonts CDN
+  Session Storage   : PHP native sessions
+  Cookie Storage    : Language preference (cl_lang, 1-year expiry)
+  File Uploads      : PHP move_uploaded_file() to uploads/profiles/
+  CSRF Protection   : Per-session hex token
+  Password Hashing  : PHP password_hash() with PASSWORD_BCRYPT
+  Architecture      : No framework, no ORM, no Composer, no NPM.
+                      Single-directory flat PHP file structure.
+
+
+================================================================================
+  3. PROJECT FOLDER STRUCTURE
+================================================================================
+
+  laundry-shop-system/
+  │
+  ├── config.php                  ← Global constants, DB, timezone, requires
+  ├── login.php                   ← Login page (standalone, no sidebar)
+  ├── logout.php                  ← Session destroyer + redirect to login
+  ├── index.php                   ← Admin dashboard (redirects staff)
+  ├── staff_dashboard.php         ← Staff-only operational dashboard
+  │
+  ├── orders.php                  ← Order list with search/filter
+  ├── order_form.php              ← Create new laundry order
+  ├── order_view.php              ← View + act on single order
+  │
+  ├── customers.php               ← Customer list
+  ├── customer_form.php           ← Add / Edit customer
+  │
+  ├── services.php                ← Services & prices list (admin only)
+  ├── service_form.php            ← Add / Edit service (admin only)
+  │
+  ├── users.php                   ← Staff user management (admin only)
+  ├── user_form.php               ← Add / Edit staff user (admin only)
+  ├── roles.php                   ← Role and permission management
+  │
+  ├── reports.php                 ← Financial reports + CSV export
+  ├── receipt.php                 ← Printable claim slip
+  ├── profile.php                 ← My profile (all users)
+  ├── settings.php                ← System settings display
+  │
+  ├── run_migration.php           ← One-time DB upgrade runner
+  ├── save_bg_image.php           ← Login background image installer
+  │
+  ├── database.sql                ← Full initial schema + sample data
+  ├── migration.sql               ← Safe incremental upgrade SQL
+  ├── README.txt                  ← Quick start notes
+  │
+  ├── includes/
+  │   ├── functions.php           ← ALL shared PHP functions and layout
+  │   └── language.php            ← i18n helpers (__(), _e(), lang_switcher)
+  │
+  ├── languages/
+  │   ├── en.php                  ← 336 English translation strings
+  │   └── am.php                  ← 336 Amharic translation strings
+  │
+  ├── assets/
+  │   ├── style.css               ← Complete CSS (~1,500 lines)
+  │   ├── default-avatar.svg      ← Default profile picture
+  │   └── images/
+  │       └── laundry-bg.jpg      ← Login page background photo
+  │
+  ├── uploads/
+  │   └── profiles/               ← User-uploaded profile photos
+  │       └── u{id}_{hex}.{ext}
+  │
+  └── tests/
+      ├── verify_logic.php        ← 24 PHP unit tests for business logic
+      └── lang_test.php           ← Translation file integrity test
+
+
+================================================================================
+  4. SYSTEM CONFIGURATION  (config.php)
+================================================================================
+
+  Constant          Value                     Purpose
+  ─────────────────────────────────────────────────────────────────────────
+  DB_HOST           localhost                 Database server
+  DB_NAME           laundry_db                Database name
+  DB_USER           root                      DB username
+  DB_PASS           (empty)                   DB password
+  SITE_NAME         CLEAN LAUNDRY             Business name
+  SITE_TAGLINE      Clean Clothes,…           Business tagline
+  SITE_ADDRESS      Bole Road, Addis Ababa    Business address
+  SITE_PHONE        +251 911 000 000          Contact number
+  CURRENCY          ETB                       Currency prefix
+  EXPRESS_RATE      0.50                      Express surcharge (50%)
+  REGULAR_HOURS     48                        Normal order deadline (hours)
+  EXPRESS_HOURS     8                         Express order deadline (hours)
+  UPLOAD_DIR        uploads/profiles/         Server path for avatars
+  UPLOAD_URL        uploads/profiles/         Web URL for avatars
+  MAX_UPLOAD_SIZE   2097152 (2 MB)            Max photo upload size
+  Timezone          Africa/Addis_Ababa        Server timezone
+
+
+================================================================================
+  5. DATABASE DESIGN (SCHEMA)
+================================================================================
+
+  Database name : laundry_db
+  Character set : utf8mb4
+  Collation     : utf8mb4_general_ci
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ TABLE: users                                                            │
+  │  Who can log in to the system                                           │
+  ├──────────────────┬──────────────────────────┬──────────────────────────┤
+  │ Column           │ Type                     │ Notes                    │
+  ├──────────────────┼──────────────────────────┼──────────────────────────┤
+  │ id               │ INT AUTO_INCREMENT PK     │ System user ID           │
+  │ username         │ VARCHAR(40) UNIQUE        │ Login name               │
+  │ password_hash    │ VARCHAR(255)              │ bcrypt hash              │
+  │ full_name        │ VARCHAR(100)              │ Display name             │
+  │ role             │ VARCHAR(40)               │ 'admin' or 'staff'       │
+  │ email            │ VARCHAR(120) NULL         │ Added by migration       │
+  │ phone            │ VARCHAR(30) NULL          │ Added by migration       │
+  │ profile_image    │ VARCHAR(255) NULL         │ Filename in uploads/     │
+  │ is_active        │ TINYINT(1) DEFAULT 1      │ 0 = disabled login       │
+  │ created_at       │ DATETIME DEFAULT NOW()    │ Account creation date    │
+  │ updated_at       │ DATETIME AUTO UPDATE      │ Last modification        │
+  └──────────────────┴──────────────────────────┴──────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ TABLE: customers                                                        │
+  │  People who bring laundry to the shop                                  │
+  ├──────────────────┬──────────────────────────┬──────────────────────────┤
+  │ id               │ INT AUTO_INCREMENT PK     │ Customer ID              │
+  │ full_name        │ VARCHAR(100)              │ Customer name            │
+  │ phone            │ VARCHAR(20) UNIQUE        │ Ethiopian mobile number  │
+  │ address          │ VARCHAR(200) NULL         │ Optional address         │
+  │ created_at       │ DATETIME DEFAULT NOW()    │ When registered          │
+  └──────────────────┴──────────────────────────┴──────────────────────────┘
+  Note: phone has UNIQUE KEY uq_phone — no duplicate phone numbers allowed.
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ TABLE: services                                                         │
+  │  What the laundry shop offers and at what price                        │
+  ├──────────────────┬──────────────────────────┬──────────────────────────┤
+  │ id               │ INT AUTO_INCREMENT PK     │                          │
+  │ name             │ VARCHAR(80)               │ e.g. "Wash, Dry & Fold" │
+  │ unit             │ ENUM('kg','piece','load') │ How it is measured       │
+  │ price            │ DECIMAL(10,2)             │ Price per unit           │
+  │ min_qty          │ DECIMAL(6,2) DEFAULT 1    │ Minimum chargeable qty   │
+  │ is_active        │ TINYINT(1) DEFAULT 1      │ 0 = hidden from orders   │
+  └──────────────────┴──────────────────────────┴──────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ TABLE: orders                                                           │
+  │  One row per customer drop-off visit                                   │
+  ├──────────────────┬──────────────────────────┬──────────────────────────┤
+  │ id               │ INT AUTO_INCREMENT PK     │ Order ID                 │
+  │ customer_id      │ INT FK→customers.id       │ Who owns this order      │
+  │ received_at      │ DATETIME                  │ When clothes dropped off │
+  │ due_at           │ DATETIME                  │ When order should be done│
+  │ express          │ TINYINT(1) DEFAULT 0      │ 1 = express service      │
+  │ status           │ ENUM (see below)          │ Current processing stage │
+  │ subtotal         │ DECIMAL(10,2)             │ Sum of line items        │
+  │ express_fee      │ DECIMAL(10,2)             │ 50% of subtotal if expr. │
+  │ discount         │ DECIMAL(10,2)             │ Flat discount amount     │
+  │ total            │ DECIMAL(10,2)             │ subtotal+fee-discount    │
+  │ notes            │ VARCHAR(255) NULL         │ Special instructions     │
+  │ claimed_at       │ DATETIME NULL             │ When customer collected  │
+  │ created_by       │ INT FK→users.id           │ Staff who took the order │
+  └──────────────────┴──────────────────────────┴──────────────────────────┘
+  status ENUM values:
+    'received'  – Just dropped off, not yet washed
+    'washing'   – In the washing machines
+    'drying'    – In the dryers
+    'folding'   – Being folded / ironed
+    'ready'     – Done and packaged, waiting for customer
+    'claimed'   – Customer collected the laundry
+    'cancelled' – Voided (only allowed before washing, with no payment)
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ TABLE: order_items                                                      │
+  │  Individual services within one order (order lines)                    │
+  ├──────────────────┬──────────────────────────┬──────────────────────────┤
+  │ id               │ INT AUTO_INCREMENT PK     │                          │
+  │ order_id         │ INT FK→orders.id CASCADE  │                          │
+  │ service_id       │ INT FK→services.id        │                          │
+  │ qty              │ DECIMAL(8,2)              │ Actual quantity entered  │
+  │ charged_qty      │ DECIMAL(8,2)              │ max(qty, service.min_qty)│
+  │ unit_price       │ DECIMAL(10,2)             │ SNAPSHOT of price at     │
+  │ line_total       │ DECIMAL(10,2)             │ charged_qty × unit_price │
+  └──────────────────┴──────────────────────────┴──────────────────────────┘
+  IMPORTANT: unit_price is a snapshot taken at order creation time.
+  Changing service prices NEVER affects existing order_items.
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ TABLE: payments                                                         │
+  │  Money received against an order (can be multiple rows per order)      │
+  ├──────────────────┬──────────────────────────┬──────────────────────────┤
+  │ id               │ INT AUTO_INCREMENT PK     │                          │
+  │ order_id         │ INT FK→orders.id CASCADE  │                          │
+  │ amount           │ DECIMAL(10,2)             │ Amount paid this time    │
+  │ method           │ ENUM('cash','telebirr',   │ Payment method           │
+  │                  │      'cbe')               │                          │
+  │ paid_at          │ DATETIME                  │ Timestamp of payment     │
+  │ received_by      │ INT FK→users.id           │ Staff who took payment   │
+  └──────────────────┴──────────────────────────┴──────────────────────────┘
+  Payment methods:
+    cash      – Physical cash
+    telebirr  – Ethiopian mobile money (Telebirr)
+    cbe       – Commercial Bank of Ethiopia (CBE Birr)
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ TABLE: status_logs                                                      │
+  │  Complete audit trail — every status change ever made on every order   │
+  ├──────────────────┬──────────────────────────┬──────────────────────────┤
+  │ id               │ INT AUTO_INCREMENT PK     │                          │
+  │ order_id         │ INT FK→orders.id CASCADE  │                          │
+  │ status           │ VARCHAR(20)               │ The new status value     │
+  │ changed_by       │ INT FK→users.id           │ Who made the change      │
+  │ changed_at       │ DATETIME                  │ When it was changed      │
+  └──────────────────┴──────────────────────────┴──────────────────────────┘
+
+  ── Additional tables (created by migration.sql) ──────────────────────────
+
+  TABLE: roles
+    id, name (VARCHAR UNIQUE), display_name, is_system (TINYINT), created_at
+    Stores role definitions. Default: admin, manager, cashier, staff.
+
+  TABLE: permissions
+    id, name (VARCHAR UNIQUE), label, group_name
+    14 permission strings like 'view_dashboard', 'manage_orders', etc.
+
+  TABLE: role_permissions
+    role_id FK→roles, permission_id FK→permissions
+    Pivot table linking roles to their allowed permissions.
+
+  TABLE: user_activity_logs
+    id, user_id FK→users, action VARCHAR, ip_address, created_at
+    Tracks user activity for auditing.
+
+
+================================================================================
+  6. ENTITY RELATIONSHIP DIAGRAM (ERD)
+================================================================================
+
+  Legend:  PK = Primary Key   FK = Foreign Key   1:N = one-to-many
+  ────────────────────────────────────────────────────────────────────────
+
+                    ┌──────────┐
+                    │  users   │◄────────────────────────────────┐
+                    │  (PK: id)│                                 │
+                    └────┬─────┘                                 │
+                         │                                       │
+                         │ 1:N (created_by)                      │
+                         │                                       │
+                    ┌────▼──────┐  1:N  ┌───────────────┐       │
+  ┌─────────────┐  │  orders   │───────►│  order_items  │       │
+  │  customers  │  │  (PK: id) │       │  (PK: id)     │       │
+  │  (PK: id)   │  │           │       │  FK: order_id │       │
+  └──────┬──────┘  │  FK:      │       │  FK: service_id│       │
+         │         │  customer_id       └───────┬───────┘       │
+         │ 1:N     │  created_by│               │               │
+         └────────►│           │       ┌────────▼──────┐        │
+                   └─────┬─────┘       │   services    │        │
+                         │             │   (PK: id)    │        │
+                         │ 1:N         └───────────────┘        │
+                    ┌────▼──────┐                                │
+                    │ payments  │                                │
+                    │  FK:      │  FK: received_by ──────────────┘
+                    │  order_id │
+                    └───────────┘
+                         │
+                         │ 1:N
+                    ┌────▼──────┐
+                    │status_logs│
+                    │  FK:      │  FK: changed_by ──────────────► users
+                    │  order_id │
+                    └───────────┘
+
+  ── Role permission tables ─────────────────────────────────────────────
+
+    ┌────────┐    ┌──────────────────┐    ┌─────────────┐
+    │ roles  │───►│ role_permissions │◄───│ permissions │
+    │(PK: id)│    │ role_id FK       │    │ (PK: id)    │
+    └────────┘    │ permission_id FK │    └─────────────┘
+                  └──────────────────┘
+
+  ── Cardinalities ───────────────────────────────────────────────────────
+
+    customers     1 ──────── N   orders
+    orders        1 ──────── N   order_items
+    orders        1 ──────── N   payments
+    orders        1 ──────── N   status_logs
+    services      1 ──────── N   order_items
+    users         1 ──────── N   orders (created_by)
+    users         1 ──────── N   payments (received_by)
+    users         1 ──────── N   status_logs (changed_by)
+    users         1 ──────── N   user_activity_logs
+    roles         N ──────── N   permissions (via role_permissions)
+
+
+================================================================================
+  7. USER ROLES AND PERMISSIONS
+================================================================================
+
+  The system enforces TWO main roles: ADMIN and STAFF.
+  (Additional roles exist in the roles/permissions tables from migration
+   but the application logic uses only admin and staff for access control.)
+
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │                         ADMIN ROLE                                   │
+  ├──────────────────────────────────────────────────────────────────────┤
+  │ Full unrestricted access to every page and every action.             │
+  │                                                                      │
+  │ ✓ Dashboard (full analytics + charts)                               │
+  │ ✓ Create, view, edit, advance, pay, claim, cancel orders            │
+  │ ✓ Add, edit, delete customers                                        │
+  │ ✓ Add, edit, hide/show services and prices                          │
+  │ ✓ Create, edit, activate, deactivate, delete staff users            │
+  │ ✓ Assign roles to users                                             │
+  │ ✓ View and configure role permissions                               │
+  │ ✓ View full financial reports + export CSV                          │
+  │ ✓ View system settings                                              │
+  │ ✓ Manage own profile (photo, name, password)                        │
+  │                                                                      │
+  │ EXCLUSIVE to Admin:                                                  │
+  │   - Cancel orders (staff cannot cancel)                              │
+  │   - Delete customers                                                 │
+  │   - User management module                                           │
+  │   - Services & Prices module                                         │
+  │   - Financial Reports module                                         │
+  │   - Role Management                                                  │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │                         STAFF ROLE                                   │
+  ├──────────────────────────────────────────────────────────────────────┤
+  │ Operational access only — daily laundry processing.                  │
+  │                                                                      │
+  │ ✓ View their own staff dashboard (KPIs, work queue)                 │
+  │ ✓ Create new orders                                                  │
+  │ ✓ View all orders, search and filter                                 │
+  │ ✓ Advance order status (washing → drying → folding → ready)         │
+  │ ✓ Record payments (cash, telebirr, cbe)                              │
+  │ ✓ Release (claim) fully-paid orders to customers                    │
+  │ ✓ Add and edit customers                                             │
+  │ ✓ View customer information                                          │
+  │ ✓ Print claim slips / receipts                                       │
+  │ ✓ Manage own profile (photo, name, password)                        │
+  │                                                                      │
+  │ CANNOT:                                                              │
+  │   - Cancel orders                                                    │
+  │   - Delete customers                                                 │
+  │   - See User Management                                              │
+  │   - See Services & Prices                                            │
+  │   - See Financial Reports                                            │
+  │   - See Role Management                                              │
+  │   - Change own role or permissions                                   │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  STAFF PERMISSION WHITELIST (hardcoded in has_permission()):
+    view_dashboard, view_orders, manage_orders, view_customers,
+    manage_payments, view_payments, generate_receipts, manage_profile
+
+  SIDEBAR NAVIGATION per role:
+    Admin : Dashboard | New Order | Orders | Customers | Services & Prices
+            | Staff Management | Reports | Settings | My Profile
+    Staff : Dashboard | Orders | Customers | My Profile
+
+
+================================================================================
+  8. COMPLETE BUSINESS LOGIC
+================================================================================
+
+  8.1 ORDER STATUS FLOW
+  ─────────────────────
+  Every order moves through exactly this linear sequence:
+
+    received → washing → drying → folding → ready → claimed
+
+  Exit branch (cancellation):
+    received → cancelled   (ONLY before washing starts AND if zero payment)
+
+  RULES:
+    • next_status() returns null at or after 'ready' — advance is blocked.
+    • claim_order() runs separately: requires status = 'ready' AND balance = 0.
+    • cancel_order() requires status = 'received' AND total paid = 0.
+    • Only Admin can cancel. Staff cannot.
+
+  8.2 DUE DATE CALCULATION
+  ─────────────────────────
+    Regular order : due_at = received_at + 48 hours
+    Express order : due_at = received_at + 8 hours
+    (Computed at creation, stored in orders.due_at, never changed)
+
+  8.3 LATE ORDER DETECTION
+  ─────────────────────────
+    An order is "Late" when:
+      status IN ('received','washing','drying','folding')
+      AND due_at < NOW()
+    is_late() checks this in real time. No automatic action is taken —
+    it is a visual flag only.
+
+  8.4 UNCLAIMED ORDER DETECTION
+  ───────────────────────────────
+    Orders with status = 'ready' that are >= 7 days past due_at
+    display an "Unclaimed Nd" badge. Informational only.
+    Shop policy (printed on receipt): items unclaimed after 30 days
+    may be donated.
+
+  8.5 MINIMUM QUANTITY RULE
+  ───────────────────────────
+    Every service has a min_qty (e.g., 3 kg for Wash, Dry & Fold).
+    If a customer brings only 2 kg, they are charged for 3 kg.
+
+    charged_qty = max(actual_qty, service.min_qty)
+    line_total  = round(charged_qty × unit_price, 2)
+
+  8.6 PRICE SNAPSHOT RULE
+  ─────────────────────────
+    order_items.unit_price stores the price AT ORDER CREATION TIME.
+    Changing a service price never retroactively changes existing orders.
+    Historical financial data is always accurate.
+
+  8.7 EXPRESS ORDER SURCHARGE
+  ────────────────────────────
+    express_fee = round(subtotal × 0.50, 2)   [50% surcharge]
+    total       = subtotal + express_fee - discount
+
+    Express surcharge is calculated on the subtotal only (before discount).
+    If express = false, express_fee = 0.
+
+  8.8 DISCOUNT RULE
+  ───────────────────
+    Discount is a flat amount.
+    Valid range: 0 ≤ discount ≤ (subtotal + express_fee)
+    Discount is applied after all line totals and express fees are summed.
+
+  8.9 PAYMENT RULES
+  ───────────────────
+    • Payments are cumulative: multiple payments per order are allowed.
+    • balance = total - SUM(all payments for this order)
+    • Payment amount must be: 0 < amount ≤ balance
+      (overpayment is rejected: "give change instead")
+    • Payment methods: cash, telebirr, cbe
+    • Cannot pay a cancelled order.
+    • Cannot pay an already fully-paid order.
+    • Down payment at order creation is optional (0 to total).
+
+  8.10 CLAIM / RELEASE RULE
+  ──────────────────────────
+    To release laundry to the customer:
+      1. Order status must be 'ready'.
+      2. balance must be exactly 0.
+    Both conditions must be true simultaneously.
+    If balance > 0, the Release button is disabled.
+    Staff must collect the remaining payment first.
+
+  8.11 CANCELLATION RULE
+  ───────────────────────
+    Cancellation is allowed ONLY when:
+      1. status = 'received' (washing has NOT started)
+      2. Total paid = 0 (no money has been collected)
+    If either condition fails, cancellation is rejected.
+    When cancelled: orders.status = 'cancelled', orders.total = 0
+    Admin-only action.
+
+  8.12 ATOMIC ORDER CREATION
+  ───────────────────────────
+    create_order() runs everything in a single MySQL transaction:
+      1. INSERT into orders
+      2. INSERT into order_items (one row per service line)
+      3. INSERT into status_logs (first entry: 'received')
+      4. INSERT into payments (if down payment > 0)
+    If any step fails, the entire transaction rolls back.
+    No partial data is ever saved.
+
+
+================================================================================
+  9. ORDER LIFECYCLE — COMPLETE END-TO-END WORKFLOW
+================================================================================
+
+  STEP 1 — CUSTOMER ARRIVAL
+  ─────────────────────────
+  Customer arrives at the shop with clothes.
+  Staff opens the system and navigates to New Order.
+
+  STEP 2 — CUSTOMER LOOKUP / REGISTRATION
+  ────────────────────────────────────────
+  Staff searches for the customer by name or phone.
+  If not found: staff adds a new customer (name + Ethiopian phone number).
+  Ethiopian phone validation:
+    Accepted formats: 09XXXXXXXX, 07XXXXXXXX, +2519XXXXXXXX, +2517XXXXXXXX
+  Customer phone is unique in the system.
+
+  STEP 3 — ORDER CREATION
+  ───────────────────────
+  Staff selects the customer.
+  Staff adds service lines (what type of laundry, how much).
+  Staff optionally checks "Express" for fast-track processing.
+  Staff optionally applies a discount.
+  Staff optionally collects a down payment.
+  Staff clicks "Save Order".
+  System: validates → prices → saves atomically → prints claim slip.
+
+  STEP 4 — CLAIM SLIP PRINTED
+  ────────────────────────────
+  receipt.php generates a printable claim slip showing:
+    Order reference (CL-000001 format)
+    Customer name and phone
+    Items, quantities, prices
+    Total amount
+    Amount paid so far
+    Balance due on pickup
+    Due date/time
+    Shop disclaimer (30-day unclaimed policy)
+  Customer takes this slip home as proof.
+
+  STEP 5 — LAUNDRY PROCESSING
+  ────────────────────────────
+  Staff advances order status as work progresses:
+    received → washing   : Clothes into machines
+    washing  → drying    : Clothes into dryers
+    drying   → folding   : Clothes being folded/ironed
+    folding  → ready     : Packaged and ready
+
+  Each advance:
+    - Updates orders.status
+    - Inserts a status_logs row (timestamp + who did it)
+
+  STEP 6 — CUSTOMER RETURNS FOR PICKUP
+  ──────────────────────────────────────
+  Staff finds the order (by order reference or customer name).
+  Checks balance.
+  If balance > 0: collects remaining payment → records it.
+  If balance = 0: clicks Release.
+  System marks order as 'claimed', records claimed_at timestamp.
+  Clothes handed to customer.
+
+  STEP 7 — ORDER CLOSED
+  ──────────────────────
+  Order status = 'claimed'. Order is complete.
+  It appears in historical records and reports.
+  It cannot be re-opened or modified.
+
+
+================================================================================
+  10. PRICING ENGINE
+================================================================================
+
+  FORMULA:
+  ─────────
+    For each service line in an order:
+      charged_qty  = max(actual_qty, service.min_qty)
+      line_total   = round(charged_qty × unit_price, 2)
+
+    subtotal     = sum of all line_totals
+    express_fee  = express ? round(subtotal × 0.50, 2) : 0
+    total        = subtotal + express_fee - discount
+
+  VALIDATION:
+  ───────────
+    qty > 0                    (no zero or negative quantities)
+    piece/load services        → qty must be whole number
+    kg services                → decimals allowed (e.g., 2.5 kg)
+    discount ≥ 0               (no negative discount)
+    discount ≤ subtotal + fee  (cannot discount more than the order)
+    down_payment ≥ 0
+    down_payment ≤ total       (cannot overpay at creation)
+
+  CLIENT-SIDE PREVIEW:
+  ─────────────────────
+    order_form.php has inline JavaScript (recalc()) that shows a
+    real-time preview of prices as the user fills the form.
+    The SERVER always recalculates on submission — client is display only.
+
+  SERVICES AVAILABLE (default data):
+  ────────────────────────────────────
+    1. Wash, Dry and Fold        per kg    ETB 35.00  min 3 kg
+    2. Wash and Dry Only         per kg    ETB 28.00  min 3 kg
+    3. Ironing / Pressing        per piece ETB 15.00  min 1
+    4. Comforter / Blanket       per piece ETB 180.00 min 1
+    5. Dry Cleaning (Barong,..   per piece ETB 250.00 min 1
+    6. Full Service Machine Load per load  ETB 220.00 min 1
+    7. Shoe Cleaning             per piece ETB 150.00 [HIDDEN]
+
+
+================================================================================
+  11. PAYMENT SYSTEM
+================================================================================
+
+  METHODS: Cash | Telebirr | CBE Birr
+
+  RULES:
+    - Multiple payments per order (partial payments supported)
+    - Balance = total - sum(all payments for this order)
+    - Each payment: amount must be > 0 and ≤ current balance
+    - After final payment: balance = 0, order can be claimed
+    - add_payment() function in functions.php enforces all rules
+
+  PAYMENT HISTORY:
+    Every payment is stored in the payments table with:
+    - Exact amount
+    - Method (cash/telebirr/cbe)
+    - Timestamp
+    - Which staff member received it
+
+  REPORTS:
+    reports.php aggregates payments by:
+    - Date (daily totals)
+    - Payment method (cash vs telebirr vs cbe)
+    - Service type (which services generated most revenue)
+    - Date range filter
+    - CSV export available
+
+
+================================================================================
+  12. ALL PHP FILES — WHAT EACH DOES
+================================================================================
+
+  config.php
+    Entry point. Defines all constants (DB, branding, business rules).
+    Requires functions.php and language.php.
+    Every page starts with: require 'config.php';
+
+  includes/functions.php
+    The core library. Contains:
+    - db() — PDO singleton connection
+    - e(), money(), redirect(), flash()
+    - csrf_field(), verify_csrf()
+    - require_login(), is_admin(), is_staff(), require_admin()
+    - has_permission(), require_permission()
+    - access_denied(), require_permission_denied()
+    - get_user_avatar_url(), current_user_avatar(), ensure_upload_dir()
+    - STATUS_FLOW, STATUS_LABELS constants
+    - charged_qty(), price_order(), due_time(), active_services()
+    - create_order(), find_order(), next_status()
+    - advance_status(), add_payment(), claim_order(), cancel_order()
+    - is_late(), status_badge(), progress_steps()
+    - icon() — SVG icon helper
+    - page_header() — renders full HTML head + sidebar + topbar
+    - page_footer() — closes layout + injects sidebar/security JS
+
+  includes/language.php
+    i18n system. Contains:
+    - init_language() — reads lang from GET/session/cookie
+    - load_translations() — loads the right language file
+    - __('key') — returns translated string
+    - _e('key') — HTML-escaped translated string
+    - current_lang(), is_amharic()
+    - lang_url() — builds language-switch URLs
+    - lang_switcher() / lang_dropdown() — renders the UI dropdown
+
+  languages/en.php
+    336 English translation strings (key => value array)
+
+  languages/am.php
+    336 Amharic translation strings (key => value array)
+
+  login.php
+    Standalone login page (no sidebar).
+    - Cache-Control: no-store headers
+    - Processes POST login: verify_csrf → DB lookup → password_verify
+    - session_regenerate_id(true) on success
+    - Sets session: user_id, full_name, role, profile_image
+    - Language switcher (English / አማርኛ)
+    - Two-column design: photo background left, login card right
+
+  logout.php
+    - Preserves lang preference before destroying session
+    - Clears $_SESSION, expires session cookie, session_destroy()
+    - Starts fresh session, restores lang preference
+    - Redirects to login.php
+    - Cache-Control: no-store headers
+
+  index.php (Admin Dashboard)
+    - Requires login; redirects staff → staff_dashboard.php
+    - 6 KPI queries (in process, ready, late, kilos, collected, receivables)
+    - 3 chart datasets (7-day, 30-day, monthly orders)
+    - Order status distribution for donut chart
+    - Work queue (in-process orders, express first)
+    - Ready for pickup list
+    - Chart.js line chart + donut chart with tabs
+
+  staff_dashboard.php
+    - Requires login; redirects admin → index.php
+    - 5 KPI cards (in process, ready, late, express, kilos today)
+    - Full work queue with one-click advance buttons
+    - Ready for pickup table
+    - My Recent Orders (orders created by this staff member)
+
+  orders.php
+    - Lists all orders (most recent first, limit 200)
+    - Search by customer name, phone, or order number
+    - Filter by status (all statuses + 'late' + 'unpaid' pseudo-filters)
+    - Shows express badge, status badge, balance
+
+  order_form.php
+    - Create new laundry order
+    - Customer dropdown (preselected if ?customer_id=N)
+    - Dynamic service rows (add/remove)
+    - Real-time JavaScript price preview (recalc())
+    - Express checkbox, discount field, down payment + method
+
+  order_view.php
+    - View a single order with all details
+    - POST action dispatcher:
+        advance → advance_status()
+        pay     → add_payment()
+        claim   → claim_order()
+        cancel  → cancel_order() [admin only]
+    - Shows progress steps bar, payment history, status log
+    - Print Claim Slip button
+
+  customers.php
+    - List all customers with order count, last order, total spent
+    - Search by name or phone
+    - Add Customer button (both admin and staff)
+    - Edit button (both)
+    - Delete button (admin only — blocked if customer has orders)
+    - POST handler for customer deletion
+
+  customer_form.php
+    - Add new customer or edit existing
+    - Ethiopian phone validation regex:
+        /^(\+?251[79]\d{8}|0[79]\d{8})$/
+    - Duplicate phone check
+    - ?back=order param → redirects to order form after adding
+
+  services.php (admin only)
+    - List all services (active first)
+    - Shows usage count per service
+    - Edit button
+
+  service_form.php (admin only)
+    - Add or edit a service
+    - Duplicate name check
+    - Unit: kg / piece / load
+    - is_active toggle (hide without deleting)
+
+  users.php (admin only)
+    - List all staff users
+    - Search by name, username, email
+    - Filter by role, status
+    - Activate / deactivate / delete actions (POST)
+    - Delete blocked if user has orders or payments
+
+  user_form.php (admin only)
+    - Add or edit a staff user
+    - Only admin/staff roles selectable
+    - Server-side email validation (FILTER_VALIDATE_EMAIL)
+    - Dynamic INSERT/UPDATE: only columns that exist are included
+      (safe on pre-migration databases)
+
+  roles.php (admin only)
+    - List all roles with user counts
+    - Create new custom role
+    - Edit role permissions (checkbox grid)
+    - Delete custom roles (system roles protected)
+
+  reports.php (admin only)
+    - Date range filter (from/to)
+    - 4 KPI cards: Total Collected, Cash, Telebirr, CBE
+    - Daily collections table
+    - Sales by service (bar chart)
+    - CSV export (streams before HTML output)
+
+  receipt.php
+    - Standalone printable page (no sidebar)
+    - Shows order details, items, balance
+    - Print button (window.print())
+    - Hides non-print elements with @media print CSS
+
+  profile.php
+    - Two tabs: Personal Info | Change Password
+    - Profile photo upload: MIME validation, unique filename,
+      max 2MB, JPG/PNG/WebP only
+    - Updates session after save (name, profile_image)
+    - Password change: requires current password verification
+
+  settings.php
+    - Read-only display of system configuration
+    - Database stats (order/customer/service/user counts)
+    - Live server clock (AJAX ping every second)
+    - Collapsible sections
+    - Migration status indicator
+
+  migration.sql
+    Safe incremental database upgrade:
+    - Adds new columns to users table (email, phone, is_active, etc.)
+    - Creates roles, permissions, role_permissions, user_activity_logs
+    - Seeds 14 permissions, 4 default roles, permission assignments
+    - Renames demo users to Ethiopian names
+    - Adds manager and cashier demo users
+    - Updates demo customer names to Ethiopian names
+    - Converts old payment methods (gcash→telebirr, card→cbe)
+
+  run_migration.php
+    Browser-accessible migration runner.
+    Executes migration.sql statement by statement.
+    Shows pass/fail per statement.
+    Sets correct bcrypt passwords for demo users.
+    DELETE after use.
+
+
+================================================================================
+  13. AUTHENTICATION AND SESSION MANAGEMENT
+================================================================================
+
+  LOGIN FLOW:
+  ───────────
+    1. User submits username + password + CSRF token
+    2. verify_csrf() checks token (hash_equals)
+    3. PDO prepared statement fetches user by username
+    4. password_verify() checks bcrypt hash
+    5. is_active column checked (if exists after migration)
+    6. session_regenerate_id(true) — new session ID (prevents fixation)
+    7. Session variables set: user_id, full_name, role, profile_image
+    8. Redirect to index.php (admin) or index.php (which redirects staff)
+
+  SESSION VARIABLES:
+  ──────────────────
+    $_SESSION['user_id']       — INT, database user ID
+    $_SESSION['full_name']     — string, display name
+    $_SESSION['role']          — 'admin' or 'staff'
+    $_SESSION['profile_image'] — filename or null
+    $_SESSION['lang']          — 'en' or 'am'
+    $_SESSION['csrf']          — hex token for CSRF protection
+    $_SESSION['flash']         — ['msg'=>..., 'type'=>...] one-time message
+
+  LOGOUT FLOW:
+  ────────────
+    1. Save lang preference before destroying session
+    2. $_SESSION = [] — wipe all data
+    3. setcookie(session_name(), '', ...) — expire session cookie
+    4. session_destroy() — destroy server-side session
+    5. session_start() — fresh empty session
+    6. Restore lang preference
+    7. Redirect to login.php
+
+  CACHE HEADERS (all protected pages):
+  ──────────────────────────────────────
+    Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+    Pragma: no-cache
+    Expires: 0
+    Set on: login.php, logout.php, require_login(), page_header()
+    Purpose: Prevents browser caching — back button after logout
+             cannot show authenticated page from browser cache.
+
+  BACK-BUTTON PROTECTION (JavaScript):
+  ──────────────────────────────────────
+    page_footer() injects JavaScript that:
+    1. Pushes a history entry (history.pushState)
+    2. Listens for popstate (back/forward button)
+    3. On popstate: fires HEAD request to index.php
+    4. If response is opaqueredirect (session gone): redirects to login.php
+    This provides client-side defense in depth alongside server-side headers.
+
+  CSRF PROTECTION:
+  ─────────────────
+    Every POST form includes <?= csrf_field() ?> which outputs:
+      <input type="hidden" name="csrf" value="[hex_token]">
+    verify_csrf() uses hash_equals() (timing-safe comparison) to validate.
+    Token is stored in $_SESSION['csrf'].
+    If token mismatch: HTTP 400 error, execution stops.
+
+  ACCESS CONTROL:
+  ────────────────
+    require_login()      — redirect to login if not logged in
+    require_admin()      — require_login() + is_admin() check
+    has_permission($p)   — admin: always true; staff: whitelist check
+    require_permission() — require_login() + has_permission() check
+    access_denied()      — HTTP 403 + user-friendly error page
+
+
+================================================================================
+  14. LANGUAGE AND INTERNATIONALIZATION (i18n)
+================================================================================
+
+  SUPPORTED LANGUAGES:
+    English (en) — default
+    Amharic (am) — አማርኛ
+
+  HOW SWITCHING WORKS:
+    1. User clicks language dropdown → ?lang=am or ?lang=en in URL
+    2. functions.php startup block reads $_GET['lang']
+    3. Sets $_SESSION['lang'] AND writes cl_lang cookie (1-year expiry)
+    4. Future pages: session takes priority, then cookie, then default 'en'
+    5. Language persists across all pages, login, logout, and navigation
+
+  TRANSLATION FUNCTION:
+    __('key')           → translated string
+    __('key', ['x'=>v]) → with {x} placeholder substitution
+    _e('key')           → HTML-escaped translated string
+
+  FONT HANDLING:
+    English  → Inter (Google Fonts)
+    Amharic  → Noto Sans Ethiopic (Google Fonts)
+    When Amharic is active, page_header() injects an inline <style> that
+    overrides --font CSS variable and sets font-family on body, buttons,
+    inputs, navigation items, cards, etc.
+
+  DROPDOWN WIDGET:
+    lang_dropdown() renders a professional globe-icon dropdown:
+    - Shows current language flag and code
+    - Opens a panel with English + አማርኛ options
+    - Active language shows checkmark
+    - Click-outside and ESC key close it
+    - Fade-in animation
+    - Three locations: topbar, login page
+
+  COVERAGE:
+    All UI text: sidebar labels, page titles, buttons, form labels,
+    table headers, status badges, error messages, success messages,
+    confirmation prompts, dashboard KPI labels, chart titles,
+    receipt text, copyright footer.
+    NOT translated: customer names, order notes, usernames,
+    phone numbers, order reference numbers, database data.
+
+
+================================================================================
+  15. ADMIN FEATURES (COMPLETE LIST)
+================================================================================
+
+  DASHBOARD ANALYTICS:
+    - In Process count (live from DB)
+    - Ready for Pickup count
+    - Late Orders count + visual alert
+    - Kilos received today
+    - ETB collected today
+    - Total unpaid balance (all active orders)
+    - Line/area chart: 7-day / 30-day / monthly order activity (tabs)
+    - Donut chart: order status distribution with percentages
+    - Work queue table with one-click status advance
+    - Ready for Pickup table with Release button
+
+  ORDER MANAGEMENT:
+    - Create orders (with dynamic pricing preview)
+    - View all orders with search + filter
+    - Advance order status
+    - Record payments (Cash / Telebirr / CBE)
+    - Release orders to customers
+    - Cancel orders (admin-exclusive)
+    - View full order history, payment log, status log
+
+  CUSTOMER MANAGEMENT:
+    - Add, edit, delete customers
+    - Ethiopian phone number validation
+    - View order history and total spent per customer
+    - Create new order directly from customer list
+
+  SERVICES & PRICES:
+    - Add, edit services
+    - Set price, unit (kg/piece/load), minimum quantity
+    - Hide/show services (is_active toggle)
+    - View usage count per service
+    - Price changes affect only future orders
+
+  STAFF MANAGEMENT:
+    - Create new staff accounts
+    - Edit staff information (name, username, email, phone)
+    - Set role (admin or staff)
+    - Activate / deactivate accounts
+    - Delete accounts (blocked if orders/payments exist)
+    - Upload profile photos
+
+  ROLE MANAGEMENT:
+    - View all roles and their user counts
+    - Edit permissions per role
+    - Create custom roles with custom permissions
+    - Delete custom roles (system roles protected)
+    - 14 available permission types
+
+  FINANCIAL REPORTS:
+    - Date range filter
+    - Total collected (ETB)
+    - Breakdown by Cash / Telebirr / CBE
+    - Daily collections table
+    - Sales by service with bar visualization
+    - CSV export
+
+  MY PROFILE:
+    - Change name, username, email, phone
+    - Upload profile photo (JPG/PNG/WebP, 2MB max)
+    - Change password (requires current password)
+    - Password strength meter
+    - Avatar shown in topbar
+
+  SETTINGS:
+    - View business information, order rules, upload settings
+    - System status (PHP version, DB status, migration status)
+    - Live server clock
+
+
+================================================================================
+  16. STAFF FEATURES (COMPLETE LIST)
+================================================================================
+
+  STAFF DASHBOARD:
+    - Personalized greeting (Good Morning/Afternoon/Evening)
+    - In Process count
+    - Ready for Pickup count
+    - Late Orders count
+    - Express Queue count
+    - Kilos today
+    - Full work queue (express first, then by due date)
+    - One-click status advance buttons on each order row
+    - Ready for Pickup table
+    - My Recent Orders (last 10 created by this staff member)
+
+  ORDER OPERATIONS:
+    - Create new orders (full form with dynamic pricing)
+    - View any order
+    - Advance order status (all stages except cancel)
+    - Record payments (Cash / Telebirr / CBE)
+    - Release fully-paid orders to customers
+    - Print claim slips
+
+  CUSTOMER OPERATIONS:
+    - View customer list
+    - Add new customers
+    - Edit customer information
+    - Create orders from customer list
+    (Cannot delete customers — admin only)
+
+  MY PROFILE:
+    - Change name, username, email, phone
+    - Upload profile photo
+    - Change password
+
+
+================================================================================
+  17. API ENDPOINTS / FORM ACTIONS
+================================================================================
+
+  Every page either GETs its data or handles POST actions inline.
+  There are no separate API files. Forms POST back to the same page.
+
+  POST ACTIONS:
+
+  login.php POST
+    Fields: username, password, csrf, remember
+    Action: authenticate user, set session, redirect
+
+  logout.php (GET)
+    Action: destroy session, redirect to login
+
+  order_form.php POST
+    Fields: customer_id, express, service_id[], qty[], discount, down,
+            method, notes, csrf
+    Action: create_order() → redirect to order_view
+
+  order_view.php POST
+    Fields: action, csrf, [amount, method], [back]
+    action=advance → advance_status()
+    action=pay     → add_payment()
+    action=claim   → claim_order()
+    action=cancel  → cancel_order() [admin only]
+
+  customers.php POST
+    Fields: delete_customer, del_id, csrf
+    Action: delete customer (admin only)
+
+  customer_form.php POST
+    Fields: full_name, phone, address, csrf
+    Action: INSERT or UPDATE customers
+
+  service_form.php POST
+    Fields: name, unit, price, min_qty, is_active, csrf
+    Action: INSERT or UPDATE services
+
+  users.php POST
+    Fields: uid, action (activate/deactivate/delete), csrf
+    Action: UPDATE or DELETE users
+
+  user_form.php POST
+    Fields: full_name, username, email, phone, role, is_active,
+            password, password2, csrf
+    Action: INSERT or UPDATE users
+
+  roles.php POST (save_role)
+    Fields: name, display_name, perms[], csrf
+    Action: INSERT/UPDATE role + DELETE+INSERT role_permissions
+
+  roles.php POST (delete_role)
+    Fields: del_id, delete_role, csrf
+    Action: DELETE role (custom only)
+
+  profile.php POST (save_info)
+    Fields: full_name, username, email, phone, avatar (file), csrf
+    Action: UPDATE users + file upload
+
+  profile.php POST (change_pw)
+    Fields: cur_pw, new_pw, new_pw2, csrf
+    Action: verify current password + UPDATE password_hash
+
+
+================================================================================
+  18. SECURITY IMPLEMENTATION
+================================================================================
+
+  ✓ CSRF protection on all state-changing forms (verify_csrf)
+  ✓ SQL injection prevention via PDO prepared statements (all queries)
+  ✓ XSS prevention via htmlspecialchars() on all output (e() function)
+  ✓ Password hashing: password_hash(PASSWORD_BCRYPT) + password_verify()
+  ✓ Session fixation prevention: session_regenerate_id(true) after login
+  ✓ Cache-Control: no-store on all authenticated pages
+  ✓ Back-button JavaScript protection (popstate + HEAD request)
+  ✓ File upload MIME validation: mime_content_type() server-side
+  ✓ File upload extension whitelist (jpg/png/webp only)
+  ✓ File upload size limit (2 MB)
+  ✓ Secure filename generation: 'u{id}_{bin2hex(6bytes)}.{ext}'
+  ✓ Path traversal prevention: upload path is server-generated
+  ✓ Role-based access control: backend enforced, not just UI
+  ✓ Direct URL access protection: every protected page calls
+    require_login() / require_admin() / require_permission()
+  ✓ HTTPS-ready session cookies: httponly=true, samesite=Lax
+  ✓ Timing-safe token comparison: hash_equals() for CSRF
+  ✓ Account deactivation: is_active=0 blocks login
+  ✓ Minimal data exposure: password_hash never shown in UI
+  ✓ CSV injection prevention: csv_safe() prepends ' to formula chars
+
+
+================================================================================
+  19. DEMO ACCOUNTS
+================================================================================
+
+  After running migration.sql:
+
+  ┌────────────────────────────────────────────────────────────────────┐
+  │ Username  │ Password     │ Role    │ Full Name          │ Access  │
+  ├───────────┼──────────────┼─────────┼────────────────────┼─────────┤
+  │ admin     │ admin123     │ admin   │ Dagim Sewnet       │ Full    │
+  │ staff     │ staff123     │ staff   │ Abel Tesfaye       │ Limited │
+  │ manager   │ manager123   │ staff*  │ Hana Bekele        │ Limited │
+  │ cashier   │ cashier123   │ staff*  │ Bethlehem Tadesse  │ Limited │
+  └───────────┴──────────────┴─────────┴────────────────────┴─────────┘
+  * manager and cashier are stored as 'staff' role in this system
+
+  BEFORE migration (original database.sql only):
+    admin / admin123   → admin role
+    staff / staff123   → staff role
+
+
+================================================================================
+  20. SETUP AND INSTALLATION INSTRUCTIONS
+================================================================================
+
+  REQUIREMENTS:
+    - XAMPP (Windows) or any Apache/PHP/MySQL stack
+    - PHP 8.0 or higher
+    - MySQL 5.7+ or MariaDB 10.4+
+    - Internet connection (for Google Fonts and Chart.js CDN)
+
+  STEP-BY-STEP INSTALLATION:
+
+  1. COPY FILES
+     Copy the entire laundry-shop-system/ folder to:
+       C:\xampp\htdocs\laundry-shop-system\
+
+  2. START XAMPP
+     Start Apache and MySQL from XAMPP Control Panel.
+
+  3. CREATE DATABASE (Fresh Install)
+     Option A: Run database.sql
+       Open: http://localhost/phpmyadmin
+       Click "New" → Database name: laundry_db → Create
+       Click Import → Choose database.sql → Go
+     Option B: Command line:
+       mysql -u root < C:\xampp\htdocs\laundry-shop-system\database.sql
+
+  4. RUN DATABASE MIGRATION (adds new features)
+     Open in browser:
+       http://localhost/laundry-shop-system/run_migration.php
+     Wait for all green checkmarks.
+     DELETE run_migration.php after success.
+
+  5. SAVE LOGIN BACKGROUND IMAGE
+     Open in browser:
+       http://localhost/laundry-shop-system/save_bg_image.php
+     Upload your laundry background photo.
+     DELETE save_bg_image.php after upload.
+     OR manually copy image to:
+       assets/images/laundry-bg.jpg
+
+  6. VERIFY PERMISSIONS
+     Ensure the uploads/profiles/ folder is writable by Apache:
+       Right-click folder → Properties → Security → allow write for
+       the web server user (usually IUSR or the XAMPP user).
+
+  7. LOGIN
+     Open: http://localhost/laundry-shop-system/login.php
+     Use: admin / admin123
+
+  8. CONFIGURE BUSINESS INFO
+     Edit config.php to set your real business name, address,
+     phone number, and other settings.
+
+
+================================================================================
+  21. DATABASE MIGRATION GUIDE
+================================================================================
+
+  migration.sql contains 13 safe upgrade steps. Each uses:
+    - CREATE TABLE IF NOT EXISTS (safe re-run)
+    - INSERT IGNORE (safe re-run)
+    - Stored procedure for ADD COLUMN IF NOT EXISTS (MySQL 5.7 safe)
+    - UPDATE with WHERE guards (safe re-run)
+
+  WHAT MIGRATION DOES:
+    1.  Adds email, phone, profile_image, is_active, created_at,
+        updated_at columns to users table (MySQL 5.7 compatible)
+    2.  Creates roles table (IF NOT EXISTS)
+    3.  Creates permissions table (IF NOT EXISTS)
+    4.  Creates role_permissions pivot table (IF NOT EXISTS)
+    5.  Creates user_activity_logs table (IF NOT EXISTS)
+    6.  Seeds 4 default roles (admin, manager, cashier, staff)
+    7.  Seeds 14 permission strings
+    8.  Assigns permissions to roles
+    9.  Updates original demo users with Ethiopian names/emails
+    10. Adds manager and cashier demo users
+    11. Updates demo customer names to Ethiopian names
+    12. Converts legacy roles (manager/cashier → staff)
+    13. Changes payment ENUM: gcash→telebirr, card→cbe
+        (UPDATE existing rows, then ALTER TABLE)
+
+  HOW TO RUN:
+    Browser: http://localhost/laundry-shop-system/run_migration.php
+    CLI:     mysql -u root laundry_db < migration.sql
+
+  SAFE TO RE-RUN: Yes. All statements are idempotent.
+
+
+================================================================================
+  22. KEY BUSINESS RULES SUMMARY
+================================================================================
+
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ RULE                                │ ENFORCEMENT                    │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Minimum kg charged even if less      │ charged_qty = max(qty, min_qty)│
+  │  brought                             │ price_order() function         │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Express = +50% surcharge             │ EXPRESS_RATE = 0.50 constant   │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Regular order due in 48h             │ due_time() function            │
+  │ Express order due in 8h              │ due_time() function            │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Cannot overpay (amount > balance)    │ add_payment() rejects          │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Cannot pay cancelled order           │ add_payment() checks status    │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Cannot release with balance > 0      │ claim_order() checks balance   │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Cannot cancel after washing started  │ cancel_order() checks status   │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Cannot cancel if payment exists      │ cancel_order() checks paid > 0 │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Only Admin can cancel orders         │ order_view.php POST check      │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Only Admin can delete customers      │ customers.php canDelete flag   │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Cannot delete customer with orders   │ SQL COUNT check before DELETE  │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Cannot delete user with orders       │ SQL COUNT check before DELETE  │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Phone numbers must be unique         │ UNIQUE KEY in DB + server check│
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Ethiopian phone format enforced      │ /^(\+?251[79]\d{8}|0[79]\d{8})│
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Price changes don't affect old orders│ Snapshot in order_items        │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ All order creation is atomic         │ PDO transaction + rollback     │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Discount ≤ subtotal + express_fee    │ price_order() validation       │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Down payment ≤ order total           │ create_order() validation      │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Piece/load services must be whole    │ price_order() floor check      │
+  │  numbers (no decimals)               │                                │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Hidden services don't appear in form │ active_services() WHERE filter │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ Staff cannot change own role         │ No role field in profile.php   │
+  ├──────────────────────────────────────┼────────────────────────────────┤
+  │ All POST forms need valid CSRF token │ verify_csrf() on every POST    │
+  └──────────────────────────────────────┴────────────────────────────────┘
+
+
+================================================================================
+  END OF DOCUMENTATION
+================================================================================
+  File     : CLEAN_LAUNDRY_PROJECT_DOCUMENTATION.txt
+  Generated: <?php // This is a static .txt file ?>
+  Project  : Clean Laundry Management System
+  Location : Addis Ababa, Ethiopia
+  Currency : ETB (Ethiopian Birr)
+  Stack    : PHP + MySQL + Apache (XAMPP)
+  Version  : 2026 Final Build
+================================================================================
